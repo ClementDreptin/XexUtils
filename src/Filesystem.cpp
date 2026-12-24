@@ -87,11 +87,11 @@ Path Path::Basename() const
     size_t colonPos = m_Path.find_first_of(':');
     size_t characterBeforeFileNamePos = lastSeparatorPos != std::string::npos ? lastSeparatorPos : colonPos;
 
-    // Case of path only containing a drive
+    // Case of path only containing a drive.
     if (colonPos == m_Path.size() - 1)
         return Path();
 
-    // Case of file name starting with a dot and no extension (like .gitignore)
+    // Case of file name starting with a dot and no extension (like .gitignore).
     if (lastDotPos == characterBeforeFileNamePos + 1)
         return Path(m_Path.substr(characterBeforeFileNamePos + 1));
 
@@ -108,7 +108,7 @@ Path Path::Extension() const
     // std::string::npos + 1 wraps to 0, which is correct when there is no separator or colon.
     size_t fileNameStartPos = characterBeforeFileNamePos + 1;
 
-    // No dot or dot is the first character of the file name (like .gitignore)
+    // No dot or dot is the first character of the file name (like .gitignore).
     if (lastDotPos == std::string::npos || lastDotPos <= fileNameStartPos)
         return Path();
 
@@ -196,7 +196,7 @@ bool Path::IsRoot() const
     if (IsEmpty())
         return true;
 
-    // If the path is a path of a file it can't be the root of drive
+    // If the path is a path of a file it can't be the root of drive.
     if (!Filename().IsEmpty())
         return false;
 
@@ -226,7 +226,7 @@ HRESULT MountPath(const std::string &linkName, const std::string &devicePath)
     std::string userDestinationDrive = "\\??\\" + linkName;
     std::string systemDestinationDrive = "\\System??\\" + linkName;
 
-    // Initialize the STRING structs
+    // Initialize the STRING structs.
     if (KeGetCurrentProcessType() == PROC_TYPE_SYSTEM)
         RtlInitAnsiString(&link, systemDestinationDrive.c_str());
     else
@@ -254,13 +254,13 @@ HRESULT UnmountPath(const std::string &linkName)
     std::string userDestinationDrive = "\\??\\" + linkName;
     std::string systemDestinationDrive = "\\System??\\" + linkName;
 
-    // Initialize the STRING structs
+    // Initialize the STRING structs.
     if (KeGetCurrentProcessType() == PROC_TYPE_SYSTEM)
         RtlInitAnsiString(&link, systemDestinationDrive.c_str());
     else
         RtlInitAnsiString(&link, userDestinationDrive.c_str());
 
-    // Remove the symbolic link
+    // Remove the symbolic link.
     return ObDeleteSymbolicLink(&link);
 }
 
