@@ -34,11 +34,22 @@
 // https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55
 typedef enum _NTSTATUS
 {
-    STATUS_SUCESS = 0x00000000,
+    STATUS_SUCCESS = 0x00000000,
     STATUS_NO_MORE_FILES = 0x80000006,
-    STATUS_OBJECT_NAME_COLLISION = 0xC0000035,
-    STATUS_DIRECTORY_NOT_EMPTY = 0xC0000101,
     STATUS_NO_MORE_ENTRIES = 0x8000001A,
+    STATUS_INVALID_PARAMETER = 0xC000000D,
+    STATUS_ACCESS_DENIED = 0xC0000022,
+    STATUS_OBJECT_NAME_INVALID = 0xC0000033,
+    STATUS_OBJECT_NAME_NOT_FOUND = 0xC0000034,
+    STATUS_OBJECT_NAME_COLLISION = 0xC0000035,
+    STATUS_OBJECT_PATH_INVALID = 0xC0000039,
+    STATUS_OBJECT_PATH_NOT_FOUND = 0xC000003A,
+    STATUS_DISK_FULL = 0xC000007F,
+    STATUS_INSUFFICIENT_RESOURCES = 0xC000009A,
+    STATUS_FILE_IS_A_DIRECTORY = 0xC00000BA,
+    STATUS_UNEXPECTED_NETWORK_ERROR = 0xC00000C4,
+    STATUS_DIRECTORY_NOT_EMPTY = 0xC0000101,
+    STATUS_NOT_A_DIRECTORY = 0xC0000103,
 } NTSTATUS;
 
 #define NT_SUCCESS(Status) (((NTSTATUS)(Status)) >= 0)
@@ -51,10 +62,14 @@ typedef enum _NTSTATUS
 
 typedef uint32_t XBOX_HARDWARE_FLAG;
 
+// Taken from here:
+// https://codeberg.org/hax360/ExShadowBoot/src/branch/main/DevShadowBoot/Kernel.h
 enum XBOX_HARDWARE_FLAG_
 {
     XBOX_HARDWARE_FLAG_NOT_RETAIL = 1 << 4,
     XBOX_HARDWARE_FLAG_HDD = 1 << 5,
+    XBOX_HARDWARE_FLAG_1GB = 1 << 16,
+    XBOX_HARDWARE_FLAG_TESTKIT = 1 << 25,
 };
 
 struct XBOX_HARDWARE_INFO
@@ -293,6 +308,7 @@ enum CREATE_OPTION_
 {
     FILE_DIRECTORY_FILE = 0x00000001,
     FILE_SYNCHRONOUS_IO_NONALERT = 0x00000020,
+    FILE_NON_DIRECTORY_FILE = 0x00000040,
 };
 
 typedef enum _CREATE_DISPOSITION
@@ -340,6 +356,15 @@ struct FILE_DIRECTORY_INFORMATION
     FILE_ATTRIBUTE FileAttributes;
     uint32_t FileNameLength;
     char FileName[1];
+};
+
+struct FILE_BASIC_INFORMATION
+{
+    LARGE_INTEGER CreationTime;
+    LARGE_INTEGER LastAccessTime;
+    LARGE_INTEGER LastWriteTime;
+    LARGE_INTEGER ChangeTime;
+    uint32_t FileAttributes;
 };
 
 struct FILE_RENAME_INFORMATION
@@ -439,6 +464,43 @@ struct KEXCEPTION_FRAME
 
 typedef BOOL (*TRAPHANDLER)(void *pUnknown, KEXCEPTION_FRAME *pExceptionFrame, CONTEXT *pContext, BOOL secondChance);
 
+struct D3DFILTER_PARAMETERS
+{
+    float Nyquist;
+    float FlickerFilter;
+    float Beta;
+};
+
+struct D3DPRIVATE_SCALER_PARAMETERS
+{
+    D3DRECT ScalerSourceRect;
+    int32_t ScaledOutputWidth;
+    int32_t ScaledOutputHeight;
+    uint32_t VerticalFilterType;
+    D3DFILTER_PARAMETERS VerticalFilterParameters;
+    uint32_t HorizontalFilterType;
+    D3DFILTER_PARAMETERS HorizontalFilterParameters;
+};
+
+struct DISPLAY_INFORMATION
+{
+    uint16_t FrontBufferWidth;
+    uint16_t FrontBufferHeight;
+    uint8_t FrontBufferColorFormat;
+    uint8_t FrontBufferPixelFormat;
+    D3DPRIVATE_SCALER_PARAMETERS ScalerParameters;
+    uint16_t DisplayWindowOverscanLeft;
+    uint16_t DisplayWindowOverscanTop;
+    uint16_t DisplayWindowOverscanRight;
+    uint16_t DisplayWindowOverscanBottom;
+    uint16_t DisplayWidth;
+    uint16_t DisplayHeight;
+    float DisplayRefreshRate;
+    uint32_t DisplayInterlaced;
+    uint8_t DisplayColorFormat;
+    uint16_t ActualDisplayWidth;
+};
+
 #pragma warning(pop) // Disable C4201
 
 #define __isync() __emit(0x4C00012C)
@@ -493,6 +555,11 @@ extern "C"
     EXPORTNUM(102)
     PROC_TYPE KeGetCurrentProcessType(
         void
+    );
+
+    EXPORTNUM(132)
+    NTSTATUS KeQuerySystemTime(
+        LARGE_INTEGER *pCurrentTime
     );
 
     EXPORTNUM(190)
@@ -625,6 +692,12 @@ extern "C"
         FILE_INFORMATION_CLASS fileInformationClass
     );
 
+    EXPORTNUM(249)
+    NTSTATUS NtSetSystemTime(
+        ULARGE_INTEGER *pSystemTime,
+        ULARGE_INTEGER *pPreviousTime
+    );
+
     EXPORTNUM(255)
     NTSTATUS NtWriteFile(
         HANDLE handle,
@@ -677,5 +750,10 @@ extern "C"
     EXPORTNUM(417)
     NTSTATUS XexUnloadImage(
         HANDLE handle
+    );
+
+    EXPORTNUM(442)
+    void VdGetCurrentDisplayInformation(
+        DISPLAY_INFORMATION *pDisplayInfo
     );
 }
