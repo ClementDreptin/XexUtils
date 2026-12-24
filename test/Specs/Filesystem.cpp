@@ -455,6 +455,12 @@ void Filesystem()
         TEST_EQ(path.Extension(), "");
     });
 
+    It("returns an empty Path when extracting the extension of a file with no dot even when the parent directory has a dot", []() {
+        Fs::Path path("C:\\Windows\\System32\\Documents\\File");
+
+        TEST_EQ(path.Extension(), "");
+    });
+
     Describe("Fs::Path::Filename()");
 
     It("extracts the file name of a complete Path", []() {

@@ -105,8 +105,11 @@ Path Path::Extension() const
     size_t colonPos = m_Path.find_first_of(':');
     size_t characterBeforeFileNamePos = lastSeparatorPos != std::string::npos ? lastSeparatorPos : colonPos;
 
+    // std::string::npos + 1 wraps to 0, which is correct when there is no separator or colon.
+    size_t fileNameStartPos = characterBeforeFileNamePos + 1;
+
     // No dot or dot is the first character of the file name (like .gitignore)
-    if (lastDotPos == std::string::npos || lastDotPos == characterBeforeFileNamePos + 1)
+    if (lastDotPos == std::string::npos || lastDotPos <= fileNameStartPos)
         return Path();
 
     return Path(m_Path.substr(lastDotPos));
